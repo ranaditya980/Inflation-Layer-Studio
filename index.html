@@ -1,0 +1,854 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Inflation Layer Studio</title>
+<style>
+  :root{
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  html[data-theme="dark"]{
+    --bg:#0a0e14; --panel:#0f1620; --card:#131c28; --cardAlt:#0d141d;
+    --border:#1f2c3b; --borderSoft:#172230; --text:#e6eef6; --sub:#7e93a8; --faint:#56697d;
+    --accent:#22d3ee; --accent2:#5eead4; --ok:#34d399; --warn:#fbbf24; --err:#f87171;
+    --grid:#1b2734; --chip:#0c1a24; --readout:#0a141c; --accentInk:#04121a;
+  }
+  html[data-theme="light"]{
+    --bg:#eef1f6; --panel:#ffffff; --card:#ffffff; --cardAlt:#f6f8fb;
+    --border:#dbe3ec; --borderSoft:#e8edf3; --text:#0d1b2a; --sub:#566679; --faint:#8295a8;
+    --accent:#0891b2; --accent2:#0d9488; --ok:#059669; --warn:#d97706; --err:#dc2626;
+    --grid:#e3e9f0; --chip:#eaf6f9; --readout:#f3f8fb; --accentInk:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh}
+  a{color:var(--accent)}
+  /* top bar */
+  .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;
+    padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--border)}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  .brand .t1{font-weight:700;font-size:14px;letter-spacing:.02em}
+  .brand .t2{font-size:11px;color:var(--faint)}
+  .tctl{display:flex;align-items:center;gap:8px}
+  .seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .seg button{padding:6px 10px;font-size:12px;font-family:var(--mono);background:transparent;color:var(--sub);border:0;cursor:pointer}
+  .seg button.on{background:var(--accent);color:var(--accentInk)}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);
+    background:var(--card);color:var(--sub);font-size:12px;cursor:pointer}
+  .btn:hover{color:var(--text)}
+  .iconbtn{padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--sub);cursor:pointer;display:inline-flex}
+  /* shell */
+  .shell{display:flex;min-height:calc(100vh - 55px)}
+  .sidebar{width:236px;flex-shrink:0;padding:12px;background:var(--panel);border-right:1px solid var(--border);
+    display:flex;flex-direction:column;gap:4px}
+  .side-h{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:6px 8px}
+  .navbtn{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;border:1px solid transparent;
+    background:transparent;cursor:pointer;text-align:left;color:var(--sub)}
+  .navbtn.on{background:var(--card);border-color:var(--border)}
+  .navbtn .ni{flex-shrink:0;color:var(--sub)}
+  .navbtn.on .ni{color:var(--accent)}
+  .navbtn .nt{font-size:13px;font-weight:500;color:var(--sub)}
+  .navbtn.on .nt{color:var(--text)}
+  .navbtn .ns{font-size:10px;color:var(--faint);font-family:var(--mono)}
+  .side-foot{margin-top:auto;padding:14px 8px 4px;font-size:10px;color:var(--faint);line-height:1.5}
+  .mobilenav{display:none;padding:12px 12px 0}
+  .main{flex:1;padding:20px;max-width:1180px}
+  /* primitives */
+  h2.vh{font-size:18px;font-weight:700;margin:0 0 6px;letter-spacing:.01em}
+  p.vd{font-size:13px;color:var(--sub);line-height:1.55;max-width:780px;margin:0}
+  .grid{display:grid;gap:16px}
+  .gridAuto{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .g2{grid-template-columns:1fr 1fr}
+  .g4{grid-template-columns:1fr 1fr}
+  .span2{grid-column:1 / -1}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px}
+  .card-h{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-bottom:1px solid var(--borderSoft)}
+  .card-h .ti{display:flex;align-items:center;gap:8px}
+  .card-h h3{margin:0;font-size:14px;font-weight:600}
+  .card-h .hi{color:var(--accent)}
+  .card-b{padding:16px}
+  .field{display:block;margin:0}
+  .field-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+  .field-top span{font-size:12px;font-weight:500;color:var(--sub)}
+  .field-top .u{font-size:11px;color:var(--faint);font-family:var(--mono)}
+  .field input,.field select{width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--border);
+    background:var(--cardAlt);color:var(--text);font-size:13px;outline:none}
+  .field input{font-family:var(--mono)}
+  .field input:focus,.field select:focus{border-color:var(--accent)}
+  .hint{margin-top:4px;font-size:11px;color:var(--faint)}
+  .readout{background:var(--readout);border:1px solid var(--borderSoft);border-radius:10px;padding:12px}
+  .readout .lbl{font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--sub);margin-bottom:4px}
+  .rval{display:flex;align-items:baseline;gap:6px}
+  .rval .val{font-family:var(--mono);font-size:20px;font-weight:600;line-height:1}
+  .rval .vu{font-family:var(--mono);font-size:11px;color:var(--faint)}
+  .rhint{margin-top:6px;font-size:11px;color:var(--faint);line-height:1.4}
+  .chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:500;
+    background:var(--chip);border:1px solid var(--borderSoft);font-family:var(--mono);letter-spacing:.02em}
+  .formula{border-radius:7px;padding:8px 12px;margin:4px 0;font-size:13px;font-family:var(--mono);
+    background:var(--cardAlt);border:1px solid var(--borderSoft);overflow-x:auto;color:var(--text)}
+  .note{margin-top:10px;font-size:12px;color:var(--sub);line-height:1.5}
+  .note .ii{color:var(--accent);vertical-align:-2px;margin-right:5px}
+  .warn{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:12px;line-height:1.45;color:var(--text)}
+  .warn svg{margin-top:1px;flex-shrink:0}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{color:var(--sub);font-size:12px;text-align:right;padding:8px 12px;font-weight:600}
+  thead th.l{text-align:left}
+  tbody td{padding:6px 12px;text-align:right;border-top:1px solid var(--borderSoft);font-family:var(--mono)}
+  tbody td.l{text-align:left}
+  .stack{display:flex;flex-direction:column-reverse;gap:1px;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .stack .lyr{display:flex;align-items:center;justify-content:space-between;padding:0 8px;
+    background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 16%,transparent),color-mix(in srgb,var(--accent) 4%,transparent));
+    border-left:2px solid var(--accent)}
+  .stack .lyr span{font-family:var(--mono);font-size:10px}
+  .stack .lyr .l1{color:var(--sub)} .stack .lyr .l2{color:var(--faint)}
+  .optrow{display:flex;flex-wrap:wrap;gap:8px}
+  .optbtn{padding:8px 12px;border-radius:9px;border:1px solid var(--border);background:transparent;color:var(--sub);cursor:pointer;font-size:13px}
+  .optbtn.on{background:var(--card);border-color:var(--accent);color:var(--text)}
+  .collapsible{border:1px solid var(--border);background:var(--card);border-radius:10px}
+  .collapsible-h{width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;
+    background:transparent;border:0;cursor:pointer;color:var(--text);font-size:14px;font-weight:600;text-align:left}
+  .collapsible .body{display:none;padding:0 16px 16px;font-size:13px;color:var(--sub);line-height:1.6}
+  .collapsible.open .body{display:block}
+  .collapsible .chev{color:var(--sub);transition:transform .15s}
+  .collapsible.open .chev{transform:rotate(180deg)}
+  .covbar{height:26px;border-radius:7px;border:1px solid var(--border);background:var(--cardAlt);position:relative;overflow:hidden}
+  .covbar .fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));opacity:.85}
+  .covtick{position:absolute;top:0;bottom:0;border-left:1px dashed var(--faint)}
+  .covtick span{position:absolute;top:-15px;left:-8px;font-size:9px;color:var(--faint);font-family:var(--mono)}
+  .ol{margin:0;padding:0;list-style:none;color:var(--sub);font-size:13px;line-height:1.6}
+  .ol li{margin-bottom:8px}
+  svg.chart text{font-family:var(--mono)}
+  @media (max-width:820px){
+    .sidebar{display:none}
+    .mobilenav{display:block}
+    .g2,.g4{grid-template-columns:1fr}
+  }
+  @media print{
+    .no-print{display:none!important}
+    .shell{display:block}
+    .main{max-width:none}
+    body{background:#fff;color:#000}
+  }
+</style>
+
+<div class="topbar no-print">
+  <div class="brand">
+    <div class="logo">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accentInk)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2M12.59 19.41A2 2 0 1 0 14 16H2M17.73 7.73A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+    </div>
+    <div>
+      <div class="t1">Inflation Layer Studio</div>
+      <div class="t2">Boundary-layer meshing · Fluent · STAR-CCM+ · OpenFOAM · CFX</div>
+    </div>
+  </div>
+  <div class="tctl">
+    <div class="seg" id="unitseg"></div>
+    <button class="btn" id="copyBtn">copy JSON</button>
+    <button class="btn" id="printBtn">PDF</button>
+    <button class="iconbtn" id="themeBtn"></button>
+  </div>
+</div>
+
+<div class="shell">
+  <nav class="sidebar no-print" id="sidebar"></nav>
+  <div class="mobilenav no-print"><select id="mobilesel" class="field"></select></div>
+  <main class="main" id="main"></main>
+</div>
+
+<script>
+/* =============================================================================
+   INFLATION LAYER STUDIO  —  single-file build
+   Tab 1 follows: Fluid Mechanics 101, "Calculators & Tools" (Dr. A. Wimshurst):
+     first cell height (yH = 2·yp), recommended growth ratio (Newton-Raphson),
+     final layer thickness. All other tabs are unchanged.
+   All math is client-side. Estimates only — always verify against your solver.
+   ============================================================================= */
+
+/* ---------- MODULE: icons (inline lucide-style, stroke=currentColor) ---------- */
+const ICON = {
+  layers:'<polyline points="3 7 12 3 21 7 12 11 3 7"/><polyline points="3 12 12 16 21 12"/><polyline points="3 17 12 21 21 17"/>',
+  ruler:'<rect x="3" y="8" width="18" height="8" rx="1"/><line x1="7" y1="8" x2="7" y2="12"/><line x1="11" y1="8" x2="11" y2="12.5"/><line x1="15" y1="8" x2="15" y2="12"/>',
+  refresh:'<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
+  activity:'<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+  gauge:'<path d="M12 13l4-4"/><path d="M3.5 18a9 9 0 1 1 17 0"/>',
+  brain:'<path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44A2.5 2.5 0 0 1 4.5 16a2.5 2.5 0 0 1-1-4.79A2.5 2.5 0 0 1 5 6.5 2.5 2.5 0 0 1 7 2.5 2.5 2.5 0 0 1 9.5 2z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44A2.5 2.5 0 0 0 19.5 16a2.5 2.5 0 0 0 1-4.79A2.5 2.5 0 0 0 19 6.5 2.5 2.5 0 0 0 17 2.5 2.5 2.5 0 0 0 14.5 2z"/>',
+  book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="5" y1="5" x2="6.4" y2="6.4"/><line x1="17.6" y1="17.6" x2="19" y2="19"/><line x1="5" y1="19" x2="6.4" y2="17.6"/><line x1="17.6" y1="6.4" x2="19" y2="5"/>',
+  moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+  copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  printer:'<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+  alert:'<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  check:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+  info:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+  chevron:'<polyline points="6 9 12 15 18 9"/>',
+  sigma:'<path d="M18 7V4H6l6 8-6 8h12v-3"/>',
+  wind:'<path d="M9.59 4.59A2 2 0 1 1 11 8H2M12.59 19.41A2 2 0 1 0 14 16H2M17.73 7.73A2.5 2.5 0 1 1 19.5 12H2"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+};
+const ic = (n,s=15)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[n]||''}</svg>`;
+
+/* ---------- MODULE: units (canonical storage = SI) ---------- */
+const SYS = {
+  SI:{label:"SI", len:{u:"m",f:1}, vel:{u:"m/s",f:1}, dens:{u:"kg/m³",f:1}, visc:{u:"Pa·s",f:1}},
+  Imperial:{label:"Imp", len:{u:"ft",f:0.3048}, vel:{u:"ft/s",f:0.3048}, dens:{u:"lb/ft³",f:16.0185}, visc:{u:"lb/(ft·s)",f:1.48816}},
+};
+const toSI   = (v,q,s)=> v*SYS[s][q].f;
+const fromSI = (v,q,s)=> v/SYS[s][q].f;
+
+/* ---------- formatting ---------- */
+function fmtLen(m){
+  if(m==null||!isFinite(m)) return {v:"—",u:""};
+  const mm=m*1e3, um=m*1e6;
+  if(Math.abs(um)<1000) return {v:um.toPrecision(4),u:"µm"};
+  if(Math.abs(mm)<1000) return {v:mm.toPrecision(4),u:"mm"};
+  return {v:m.toPrecision(4),u:"m"};
+}
+const L = m => { const o=fmtLen(m); return o.v+" "+o.u; };
+function sci(x,p=4){
+  if(x==null||!isFinite(x)) return "—";
+  return (Math.abs(x)!==0 && (Math.abs(x)<1e-3||Math.abs(x)>=1e5)) ? x.toExponential(p-1) : x.toPrecision(p);
+}
+const fmtTick = v => { if(!isFinite(v)) return ""; if(v===0) return "0"; const a=Math.abs(v); return (a<1?v.toPrecision(2):v.toFixed(a<10?1:0)); };
+
+/* ---------- MODULE: correlations (Tab 1, per FM101 PDF) ---------- */
+const reynolds = (rho,U,Lc,mu)=> mu>0 ? (rho*U*Lc)/mu : NaN;
+// Schlichting (1979), fully turbulent flat plate, Re < 1e9
+const cfSchlichting = Re => (Re>1 ? Math.pow(2*Math.log10(Re)-0.65, -2.3) : NaN);
+
+function firstCell({rho,mu,U,Lc,yplus}){
+  const Re=reynolds(rho,U,Lc,mu);
+  const cf=cfSchlichting(Re);
+  const tau=0.5*rho*U*U*cf;          // τw  (eq 3)
+  const uT=Math.sqrt(tau/rho);       // uτ  (eq 4)
+  const yp=(yplus*mu)/(uT*rho);      // centroid distance (eq 6)
+  const yH=2*yp;                     // cell height = node spacing (eq 7)
+  return {Re,cf,tau,uT,yp,yH};
+}
+// δ99 (eq 8 laminar / eq 9 turbulent), Cengel & Cimbala 2006 §10.6
+function delta99(Lc,Re){
+  const lam = 4.91*Lc/Math.sqrt(Re);
+  const turb = 0.38*Lc/Math.pow(Re,1/5);
+  const turbulent = Re>5e5;
+  return {lam,turb,turbulent,delta:turbulent?turb:lam};
+}
+/* Newton-Raphson max growth ratio so Σ layers = δ99  (eqs 17–21, r0 = 5) */
+function recommendedGrowth(yH,delta,N){
+  if(!(yH>0)||!(delta>0)||!(N>=1)) return {r:NaN,covered:false,iters:0};
+  const D=delta/yH;
+  if(D<=N) return {r:1,covered:true,iters:0}; // N uniform layers already reach δ
+  let r=5;
+  let it=0;
+  for(;it<500;it++){
+    const f=Math.pow(r,N) - r*D + (D-1);          // f(rᵢ)   (eq 20)
+    const df=N*Math.pow(r,N-1) - D;               // f'(rᵢ)  (eq 21)
+    if(!isFinite(f)||!isFinite(df)||Math.abs(df)<1e-15) break;
+    let rn=r - f/df;                              // update  (eq 19)
+    if(!isFinite(rn)) break;
+    if(rn<=1) rn=(r+1)/2;                          // stay physical (r>1)
+    if(Math.abs(rn-r)<1e-12){ r=rn; break; }
+    r=rn;
+  }
+  return {r,covered:false,iters:it};
+}
+
+/* ---------- MODULE: inflation (geometric stack) ---------- */
+function buildStack(h1,r,N){
+  const rows=[]; let c=0;
+  for(let i=1;i<=N;i++){ const t=h1*Math.pow(r,i-1); c+=t; rows.push({i,thickness:t,cumulative:c,ratio:i===1?1:r}); }
+  return rows;
+}
+const totalThk = (h1,r,N)=> r===1 ? h1*N : (h1*(Math.pow(r,N)-1))/(r-1);
+const finalThk = (h1,r,N)=> h1*Math.pow(r,N-1);
+const firstFromTotal = (T,r,N)=> r===1 ? T/N : (T*(r-1))/(Math.pow(r,N)-1);
+const growthFromEnds = (h1,hN,N)=> Math.pow(hN/h1, 1/(N-1));
+
+/* ---------- MODULE: boundary layer ----------
+   Uses the SAME δ₉₉ correlations as the Inflation Layer Calculator (delta99):
+     laminar  δ₉₉ = 4.91·x / √Reₓ        (Blasius, FM101)
+     turbulent δ₉₉ = 0.38·x / Reₓ^(1/5)   (Cengel & Cimbala 2006 §10.6)
+   Tab 5 reads ρ, μ, U from the Inflation Layer Calculator tab so both tabs
+   describe one flow; only the streamwise position x is set independently. */
+function blThk({rho,mu,U,x}){
+  const Re=reynolds(rho,U,x,mu);
+  const d=delta99(x,Re); // single source of truth for the constants
+  return {Re,dLam:d.lam,dTurb:d.turb,turbulent:d.turbulent,delta:d.delta};
+}
+// δ₉₉ from the Inflation Layer Calculator's own flow conditions (at its length L)
+function ilcDelta(){
+  const s=state.ilc, Re=reynolds(s.rho,s.U,s.Lc,s.mu);
+  return delta99(s.Lc,Re).delta;
+}
+
+/* ---------- MODULE: recommendations ---------- */
+const TURB_MODELS={
+  "std-keps":{name:"Standard k-ε",yIdeal:[30,100],yRange:[30,300],treat:"Wall Functions",layers:[4,10],growth:[1.2,1.3],why:"Models the viscous sublayer with the log-law instead of resolving it. The first cell must sit in the log layer (y⁺ ≈ 30–300). Resolving below y⁺ ≈ 30 corrupts the wall-function assumptions."},
+  "real-keps":{name:"Realizable k-ε",yIdeal:[1,5],yRange:[1,300],treat:"Enhanced Wall Treatment",layers:[10,20],growth:[1.15,1.2],why:"With Enhanced Wall Treatment the near-wall region is resolved (y⁺ ≈ 1) and blends to wall functions for coarse meshes. Avoid the y⁺ ≈ 5–30 buffer-layer dead zone."},
+  "rng-keps":{name:"RNG k-ε",yIdeal:[1,5],yRange:[1,300],treat:"Enhanced Wall Treatment",layers:[10,20],growth:[1.15,1.2],why:"Same wall-treatment behaviour as realizable k-ε; pick y⁺ for either a resolved (≈1) or wall-function (30–300) strategy and stay out of the buffer layer."},
+  "std-komega":{name:"Standard k-ω",yIdeal:[1,1],yRange:[0.1,5],treat:"Low-Re (resolved)",layers:[15,25],growth:[1.15,1.2],why:"k-ω integrates to the wall, so the sublayer must be resolved with y⁺ ≈ 1. It is sensitive to free-stream ω and best with a fine wall-normal stack."},
+  "sst-komega":{name:"SST k-ω",yIdeal:[0.5,1],yRange:[0.1,5],treat:"Wall-Resolved (y⁺≈1)",layers:[15,30],growth:[1.1,1.2],why:"The workhorse for separation and adverse pressure gradients. Resolve to the wall with y⁺ ≤ 1. Blending tolerates y⁺ up to ~5, but ≤1 is required for accurate separation and heat transfer."},
+  "trans-sst":{name:"Transition SST",yIdeal:[0.1,1],yRange:[0.05,1],treat:"Wall-Resolved (y⁺<1)",layers:[20,35],growth:[1.05,1.15],why:"The γ-Reθ transition closure needs the laminar sublayer fully resolved — y⁺ < 1 is non-negotiable, else transition onset is wrong."},
+  "spalart":{name:"Spalart-Allmaras",yIdeal:[1,1],yRange:[0.1,30],treat:"Resolved or Wall-Func",layers:[12,25],growth:[1.15,1.2],why:"One-equation aerospace model. Ideal at y⁺ ≈ 1; the Fluent form is y⁺-insensitive and tolerates wall functions, but resolved walls give the best skin friction."},
+  "des":{name:"DES / DDES",yIdeal:[1,1],yRange:[0.1,5],treat:"Wall-Resolved (RANS)",layers:[20,30],growth:[1.1,1.2],why:"Hybrid RANS-LES runs RANS in the boundary layer, so the wall demands y⁺ ≈ 1 just like SST. LES content lives away from the wall."},
+  "les":{name:"LES",yIdeal:[0.5,1],yRange:[0.1,1],treat:"Wall-Resolved",layers:[25,40],growth:[1.05,1.1],why:"Resolving turbulent structures requires y⁺ < 1 wall-normal AND fine streamwise/spanwise spacing (Δx⁺ ≈ 50–150, Δz⁺ ≈ 15–40)."},
+  "wr-les":{name:"Wall-Resolved LES",yIdeal:[0.3,1],yRange:[0.05,1],treat:"Fully Resolved",layers:[30,50],growth:[1.03,1.08],why:"The most demanding practical model: y⁺ < 1 with a near-isotropic near-wall cell and very low growth so the stack stays smooth into the log layer."},
+};
+const FLOW_PRESETS={
+  "external":{name:"External flow",model:"sst-komega",yplus:1,layers:[20,30],growth:1.2,note:"Generic external aerodynamics — resolve the wall and capture separation with SST."},
+  "external-aero":{name:"External aerodynamics",model:"sst-komega",yplus:1,layers:[20,30],growth:1.175,note:"y⁺ ≈ 1, 20–30 layers, growth 1.15–1.2. Inflation should reach ≈ δ to capture the full velocity profile and drag."},
+  "flat-plate":{name:"Flat plate",model:"sst-komega",yplus:1,layers:[15,25],growth:1.2,note:"Canonical validation case — resolve the wall for skin-friction accuracy."},
+  "airfoil":{name:"Airfoil",model:"trans-sst",yplus:1,layers:[25,35],growth:1.15,note:"Transition drives performance; use Transition SST with y⁺ < 1 if laminar runs are expected."},
+  "vehicle":{name:"Vehicle aerodynamics",model:"sst-komega",yplus:1,layers:[15,25],growth:1.2,note:"Massive rear separation — SST k-ω resolved to the wall is the industry standard."},
+  "pipe":{name:"Pipe / internal",model:"real-keps",yplus:50,layers:[8,15],growth:1.2,note:"Wall functions (y⁺ 30–100) are efficient for attached internal flow; switch to low-Re only for heat transfer."},
+  "turbo":{name:"Turbomachinery",model:"sst-komega",yplus:1,layers:[15,25],growth:1.2,note:"Rotating blade rows with strong gradients — SST resolved to the wall."},
+  "heat-exch":{name:"Heat exchanger / heat transfer",model:"sst-komega",yplus:1,layers:[20,30],growth:1.15,note:"Heat transfer is set in the sublayer — resolve y⁺ < 1; wall functions over-predict Nusselt."},
+  "cyclone":{name:"Cyclone separator",model:"real-keps",yplus:50,layers:[8,15],growth:1.2,note:"Strong swirl — RSM or realizable k-ε with wall functions is robust and economical."},
+  "rotating":{name:"Rotating machinery",model:"sst-komega",yplus:1,layers:[15,25],growth:1.2,note:"SST k-ω captures rotation/curvature effects; resolve the wall."},
+  "compressible":{name:"Compressible flow",model:"sst-komega",yplus:1,layers:[20,30],growth:1.1,note:"Shocks and thin compressible boundary layers need a finer first layer and gentle growth (≤ 1.15)."},
+  "custom":{name:"Custom",model:"sst-komega",yplus:1,layers:[15,25],growth:1.2,note:"No preset applied — choose your own targets."},
+};
+
+/* ---------- MODULE: validation ---------- */
+function validateStack({r,N,yplus,T,delta,model}){
+  const out=[]; const p=(level,msg)=>out.push({level,msg});
+  if(r!=null&&isFinite(r)){
+    if(r>1.3) p("error",`Growth ratio ${r.toFixed(3)} > 1.3 — large cell-to-cell jumps hurt accuracy and stability. Increase N or accept a finer stack.`);
+    else if(r>1.25) p("warn",`Growth ratio ${r.toFixed(3)} is above the recommended 1.2 ceiling for most CFD work.`);
+    else p("ok",`Growth ratio ${r.toFixed(3)} is within best-practice limits.`);
+  }
+  if(N!=null){
+    if(N<5) p("error",`${N} layers is too few to resolve a boundary layer — most cases need 10–30.`);
+    else if(N<10) p("warn",`${N} layers is on the low side; consider 15–25 for a resolved (y⁺≈1) wall.`);
+    else p("ok",`${N} layers gives a healthy wall-normal stack.`);
+  }
+  if(yplus!=null&&model){
+    const m=TURB_MODELS[model], [lo,hi]=m.yRange;
+    if(yplus<lo) p("warn",`y⁺ ${sci(yplus)} is below the usable range for ${m.name} (${lo}–${hi}); you are over-refining.`);
+    else if(yplus>hi) p("error",`y⁺ ${sci(yplus)} exceeds the valid range for ${m.name} (${lo}–${hi}).`);
+    else p("ok",`y⁺ ${sci(yplus)} is valid for ${m.name}.`);
+    if(yplus>5&&yplus<30) p("warn",`y⁺ ${sci(yplus)} is in the buffer layer (5–30) — neither resolved nor wall-function friendly. Avoid this band.`);
+  }
+  if(T!=null&&delta!=null&&isFinite(delta)&&delta>0){
+    const cov=(T/delta)*100;
+    if(cov<70) p("error",`Inflation reaches only ${cov.toFixed(0)}% of δ — the outer boundary layer falls into coarse cells.`);
+    else if(cov<95) p("warn",`Inflation captures ${cov.toFixed(0)}% of δ. Aim for ≥ 100%.`);
+    else p("ok",`Inflation covers ${cov.toFixed(0)}% of the estimated boundary-layer thickness.`);
+  }
+  return out;
+}
+
+/* ---------- charts (hand-rolled SVG, CSS-variable themed) ---------- */
+function svgBars(values,color){
+  const W=340,H=170,pl=34,pr=8,pt=10,pb=20, n=values.length;
+  const max=Math.max(...values,1e-30), iw=W-pl-pr, ih=H-pt-pb, step=iw/n, bw=Math.max(1,step*0.66);
+  let g="",b="";
+  for(let k=0;k<=2;k++){ const yy=pt+ih*(k/2), val=max*(1-k/2);
+    g+=`<line x1="${pl}" y1="${yy}" x2="${W-pr}" y2="${yy}" stroke="var(--grid)" stroke-width="1"/>`;
+    g+=`<text x="${pl-5}" y="${yy+3}" text-anchor="end" font-size="9" fill="var(--faint)">${fmtTick(val)}</text>`;
+  }
+  values.forEach((v,i)=>{ const h=(v/max)*ih, x=pl+i*step+(step-bw)/2, y=pt+ih-h;
+    b+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,h).toFixed(1)}" rx="1.4" fill="${color}"/>`; });
+  let xl="";[0,Math.floor(n/2),n-1].forEach(i=>{ if(i<0||i>=n) return; const x=pl+i*step+step/2;
+    xl+=`<text x="${x}" y="${H-6}" text-anchor="middle" font-size="9" fill="var(--faint)">${i+1}</text>`; });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" width="100%" height="170" preserveAspectRatio="none">${g}${b}${xl}</svg>`;
+}
+function svgArea(values,color){
+  const W=340,H=170,pl=34,pr=8,pt=10,pb=20, n=values.length;
+  const max=Math.max(...values,1e-30), iw=W-pl-pr, ih=H-pt-pb;
+  const X=i=> pl + (n<=1?iw/2:iw*i/(n-1)), Y=v=> pt+ih-(v/max)*ih;
+  let g="";
+  for(let k=0;k<=2;k++){ const yy=pt+ih*(k/2), val=max*(1-k/2);
+    g+=`<line x1="${pl}" y1="${yy}" x2="${W-pr}" y2="${yy}" stroke="var(--grid)" stroke-width="1"/>`;
+    g+=`<text x="${pl-5}" y="${yy+3}" text-anchor="end" font-size="9" fill="var(--faint)">${fmtTick(val)}</text>`; }
+  let pts=values.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  let area=`M ${X(0).toFixed(1)} ${(pt+ih).toFixed(1)} L `+values.map((v,i)=>`${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(" L ")+` L ${X(n-1).toFixed(1)} ${(pt+ih).toFixed(1)} Z`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" width="100%" height="170" preserveAspectRatio="none">${g}
+    <path d="${area}" fill="${color}" opacity="0.16"/>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2"/></svg>`;
+}
+function svgBLProfile(delta,total,turbulent){
+  if(!delta||!isFinite(delta)) return "";
+  const W=360,H=210,pl=40,pr=14,pt=10,pb=28;
+  const ymax=Math.max(delta*1.25,total*1.1,1e-9), iw=W-pl-pr, ih=H-pt-pb;
+  const X=u=> pl + (u/100)*iw, Y=y=> pt+ih-(y/ymax)*ih;
+  const Nn=60; let pts=[];
+  for(let k=0;k<=Nn;k++){ const y=ymax*k/Nn, eta=Math.min(y/delta,1);
+    const u=(y<=delta)?(turbulent?Math.pow(eta,1/7):(1.5*eta-0.5*eta*eta*eta))*100:100;
+    pts.push(`${X(u).toFixed(1)},${Y(y).toFixed(1)}`); }
+  let grid="";
+  for(let k=0;k<=2;k++){ const xx=pl+iw*(k/2);
+    grid+=`<line x1="${xx}" y1="${pt}" x2="${xx}" y2="${pt+ih}" stroke="var(--grid)"/>`;
+    grid+=`<text x="${xx}" y="${H-8}" text-anchor="middle" font-size="9" fill="var(--faint)">${k*50}</text>`; }
+  const yInf=Y(Math.min(total,ymax)), yDel=Y(delta);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" width="100%" height="210">${grid}
+    <rect x="${pl}" y="${yInf.toFixed(1)}" width="${iw}" height="${(pt+ih-yInf).toFixed(1)}" fill="var(--accent)" opacity="0.12"/>
+    <line x1="${pl}" y1="${yDel.toFixed(1)}" x2="${W-pr}" y2="${yDel.toFixed(1)}" stroke="var(--warn)" stroke-dasharray="4 4"/>
+    <text x="${W-pr}" y="${(yDel-4).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--warn)">δ₉₉</text>
+    <line x1="${pl}" y1="${yInf.toFixed(1)}" x2="${W-pr}" y2="${yInf.toFixed(1)}" stroke="var(--accent)"/>
+    <text x="${W-pr}" y="${(yInf+12).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--accent)">inflation</text>
+    <polyline points="${pts.join(' ')}" fill="none" stroke="var(--accent2)" stroke-width="2"/>
+    <text x="${pl}" y="${pt-1}" font-size="9" fill="var(--faint)">y (mm)</text>
+    <text x="${(pl+iw/2).toFixed(0)}" y="${H-0.5}" text-anchor="middle" font-size="9" fill="var(--faint)">u/U∞ (%)</text>
+  </svg>`;
+}
+function stackVisual(rows){
+  if(!rows||!rows.length) return "";
+  const max=rows[rows.length-1].thickness;
+  return `<div class="stack">`+rows.map(r=>{
+    const f=r.thickness/max, h=(8+f*22).toFixed(0);
+    return `<div class="lyr" style="height:${h}px"><span class="l1">L${r.i}</span><span class="l2">${L(r.thickness)}</span></div>`;
+  }).join("")+`</div>`;
+}
+
+/* ---------- UI string helpers ---------- */
+const card=(title,icon,bodyHTML,right="")=>`<section class="card">
+  ${title?`<header class="card-h"><div class="ti">${icon?`<span class="hi">${ic(icon)}</span>`:""}<h3>${title}</h3></div>${right}</header>`:""}
+  <div class="card-b">${bodyHTML}</div></section>`;
+const readout=(lbl,val,unit="",tone="",hint="")=>{
+  const c=tone==="ok"?"var(--ok)":tone==="warn"?"var(--warn)":tone==="err"?"var(--err)":"var(--text)";
+  return `<div class="readout"><div class="lbl">${lbl}</div><div class="rval"><span class="val" style="color:${c}">${val}</span>${unit?`<span class="vu">${unit}</span>`:""}</div>${hint?`<div class="rhint">${hint}</div>`:""}</div>`;
+};
+const chip=(txt,color="var(--accent)")=>`<span class="chip" style="color:${color}">${txt}</span>`;
+const formula=html=>`<div class="formula">${html}</div>`;
+const warnRow=(level,msg)=>{
+  const m={ok:["check","var(--ok)"],warn:["alert","var(--warn)"],error:["alert","var(--err)"]}[level]||["alert","var(--warn)"];
+  return `<div class="warn"><span style="color:${m[1]}">${ic(m[0],15)}</span><span>${msg}</span></div>`;
+};
+function field(f){
+  const u = f.qty ? SYS[state.system][f.qty].u : (f.unit||"");
+  const da=`data-scope="${f.scope}" data-field="${f.field}"${f.qty?` data-qty="${f.qty}"`:""}${f.options?' data-str="1"':""}`;
+  const top=`<div class="field-top"><span>${f.label}</span>${u?`<span class="u">${u}</span>`:""}</div>`;
+  if(f.options){
+    const cur=state[f.scope][f.field];
+    return `<label class="field">${top}<select ${da}>${f.options.map(o=>`<option value="${o.v}"${o.v===cur?" selected":""}>${o.l}</option>`).join("")}</select>${f.hint?`<div class="hint">${f.hint}</div>`:""}</label>`;
+  }
+  let v=state[f.scope][f.field];
+  if(f.qty&&typeof v==="number") v=fromSI(v,f.qty,state.system);
+  const val=(v===""||v==null||!isFinite(v))?"":v;
+  return `<label class="field">${top}<input type="number" step="${f.step||"any"}" value="${val}" ${da}/>${f.hint?`<div class="hint">${f.hint}</div>`:""}</label>`;
+}
+const fieldsGrid=arr=>`<div class="grid g2">${arr.map(field).join("")}</div>`;
+const header=(title,desc)=>`<div><h2 class="vh">${title}</h2><p class="vd">${desc}</p></div>`;
+
+function layerTable(rows){
+  return card("Layer table","layers",
+    `<div style="overflow:auto;max-height:320px"><table>
+      <thead><tr><th class="l">Layer</th><th>Thickness</th><th>Cumulative</th><th>Ratio</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr><td class="l">L${r.i}</td><td>${L(r.thickness)}</td><td>${L(r.cumulative)}</td><td>${r.ratio.toFixed(3)}</td></tr>`).join("")}</tbody>
+    </table></div>`);
+}
+function stackCharts(rows,color="var(--accent)"){
+  const t=rows.map(r=>r.thickness*1e6), c=rows.map(r=>r.cumulative*1e6);
+  return `<div class="grid gridAuto">
+    <div><div style="font-size:12px;color:var(--sub);margin-bottom:8px">Layer thickness (µm)</div>${svgBars(t,color)}</div>
+    <div><div style="font-size:12px;color:var(--sub);margin-bottom:8px">Cumulative thickness (µm)</div>${svgArea(c,color)}</div>
+  </div>`;
+}
+
+/* =============================================================================
+   STATE
+   ============================================================================= */
+const state={
+  theme:"dark", system:"SI", nav:"ilc",
+  ilc:{rho:1.225, mu:1.7894e-5, U:30, Lc:1, yplus:1, N:20},      // Tab 1 (PDF)
+  inf:{optn:"A", h1:2e-5, g:1.2, N:20, T:0.01, TR:0.272, adj:0.002, surf:0.001, AR:50},
+  rf:{h1:2e-5, g:1.2, N:20},
+  rt:{T:0.01, g:1.2, N:20},
+  bl:{x:1},                                                     // Tab 5 position (fluid shared from ilc)
+  rec:{model:"sst-komega", flow:"external-aero"},
+};
+
+/* =============================================================================
+   TAB 1 — Inflation Layer Calculator  (FM101 PDF method)
+   ============================================================================= */
+function computeILC(){
+  const s=state.ilc;
+  const fc=firstCell({rho:s.rho,mu:s.mu,U:s.U,Lc:s.Lc,yplus:s.yplus});
+  const d=delta99(s.Lc,fc.Re);
+  const N=Math.max(1,Math.round(s.N));
+  const gr=recommendedGrowth(fc.yH,d.delta,N);
+  const r=gr.r;
+  const yFinal=finalThk(fc.yH,r,N);
+  const yT=totalThk(fc.yH,r,N);
+  const rows=buildStack(fc.yH,r,N);
+  return {fc,d,N,gr,r,yFinal,yT,rows};
+}
+const TAB_ilc={
+  remountOnChange:false,
+  layout(){
+    const s=state.ilc;
+    const inputs=card("Inputs","settings", fieldsGrid([
+      {scope:"ilc",field:"rho",label:"Density ρ",qty:"dens"},
+      {scope:"ilc",field:"mu",label:"Dynamic viscosity μ",qty:"visc"},
+      {scope:"ilc",field:"U",label:"Free-stream velocity U",qty:"vel"},
+      {scope:"ilc",field:"Lc",label:"Characteristic length L",qty:"len"},
+      {scope:"ilc",field:"yplus",label:"Target y⁺",hint:"1 = resolved · 30–300 = wall functions"},
+      {scope:"ilc",field:"N",label:"Number of layers N",step:"1",hint:"5–30 typical for RANS"},
+    ]));
+    return header("Inflation Layer Calculator",
+      "First cell height, recommended growth ratio and final layer thickness — the full Fluid Mechanics 101 workflow. The first cell uses the Schlichting (1979) flat-plate correlation, cell height is yH = 2·yp, and the growth ratio is solved by Newton-Raphson so the stack covers the boundary-layer thickness δ₉₉.")
+      + `<div class="grid gridAuto" style="margin-top:16px">${inputs}<div id="out-primary"></div></div>`
+      + `<div id="out-rest" style="margin-top:16px"></div>`;
+  },
+  update(){
+    const {fc,d,N,gr,r,yFinal,yT,rows}=computeILC(); const s=state.ilc;
+    const reOK=fc.Re>1&&fc.Re<1e9;
+    document.getElementById("out-primary").innerHTML = card("First cell · growth · final","ruler",
+      `<div class="grid g2">
+        ${readout("Reynolds number",sci(fc.Re),"",reOK?"ok":"warn","Re = ρUL/μ")}
+        ${readout("Skin friction Cf",sci(fc.cf),"","","[2·log₁₀Re − 0.65]⁻²·³")}
+        ${readout("Wall shear τw",sci(fc.tau),"Pa","","½·ρU²·Cf")}
+        ${readout("Friction velocity u\u209C",sci(fc.uT),"m/s","","√(τw/ρ)")}
+        ${readout("Centroid distance yp",fmtLen(fc.yp).v,fmtLen(fc.yp).u,"","y⁺μ /(u\u209Cρ)")}
+        ${readout("First cell height yH",fmtLen(fc.yH).v,fmtLen(fc.yH).u,"ok","yH = 2·yp — use as node spacing")}
+        ${readout("δ₉₉ boundary layer",fmtLen(d.delta).v,fmtLen(d.delta).u,"",d.turbulent?"turbulent: 0.38L·Re⁻¹ᐟ⁵":"laminar: 4.91L·Re⁻⁰·⁵")}
+        ${readout("Max growth ratio r",isFinite(r)?r.toFixed(4):"—","","ok","stack = δ₉₉; use ≤ this value")}
+        ${readout("Final layer yFinal",fmtLen(yFinal).v,fmtLen(yFinal).u,"","yH·r^(N−1)")}
+        ${readout("Total inflation yT",fmtLen(yT).v,fmtLen(yT).u,"","≈ δ₉₉ at max r")}
+      </div>`,
+      chip(`yH ${fmtLen(fc.yH).v} ${fmtLen(fc.yH).u}`));
+
+    const deriv = card("Step-by-step derivation (FM101)","sigma",
+      `<ol class="ol">
+        <li>1 — Reynolds number ${formula(`Re = ρUL/μ = ${sci(s.rho)}·${sci(s.U)}·${sci(s.Lc)} / ${sci(s.mu)} = ${sci(fc.Re)}`)}</li>
+        <li>2 — Skin friction (Schlichting 1979, Re &lt; 10⁹) ${formula(`Cf = [2·log₁₀(Re) − 0.65]⁻²·³ = ${sci(fc.cf)}`)}</li>
+        <li>3 — Wall shear stress ${formula(`τw = ½·ρU²·Cf = ${sci(fc.tau)} Pa`)}</li>
+        <li>4 — Friction velocity ${formula(`u\u209C = √(τw/ρ) = ${sci(fc.uT)} m/s`)}</li>
+        <li>5 — Centroid distance ${formula(`yp = y⁺·μ /(u\u209C·ρ) = ${L(fc.yp)}`)}</li>
+        <li>6 — First cell height (node spacing) ${formula(`yH = 2·yp = ${L(fc.yH)}`)}</li>
+        <li>7 — Boundary-layer thickness ${formula(d.turbulent?`δ₉₉ = 0.38L·Re⁻¹ᐟ⁵ = ${L(d.delta)}   (Re > 5·10⁵)`:`δ₉₉ = 4.91L·Re⁻⁰·⁵ = ${L(d.delta)}   (Re < 5·10⁵)`)}</li>
+        <li>8 — Growth ratio by Newton-Raphson on rᴺ − r(δ₉₉/yH) + (δ₉₉/yH − 1) = 0, r₀ = 5 ${formula(`r = ${isFinite(r)?r.toFixed(5):"—"}  ${gr.covered?"(N uniform layers already reach δ₉₉ → r ≈ 1)":`(converged in ${gr.iters} iterations)`}`)}</li>
+        <li>9 — Final layer thickness ${formula(`yFinal = yH·r^(N−1) = ${L(yFinal)}`)}</li>
+      </ol>
+      <div class="note">${ic("info",13)} The first cell height is an estimate — the Schlichting Cf correlation is for a zero-pressure-gradient turbulent flat plate. After a first solve, scale yH by (y⁺_actual / y⁺_target) and re-mesh. The growth ratio above is the <em>maximum</em> that still fits δ₉₉ in N layers; specify a value at or below it.</div>`);
+
+    const charts = card("Layer stack","layers",
+      `<div class="grid" style="grid-template-columns:minmax(150px,210px) 1fr">${stackVisual(rows)}<div>${stackCharts(rows)}</div></div>`);
+
+    const v=validateStack({r, N, yplus:s.yplus, T:yT, delta:d.delta, model:state.rec.model});
+    const val=card("Engineering validation","alert", v.map(w=>warnRow(w.level,w.msg)).join(""));
+
+    document.getElementById("out-rest").innerHTML = `<div class="grid">${deriv}${charts}${val}${layerTable(rows)}</div>`;
+  }
+};
+
+/* =============================================================================
+   TAB 2 — Inflation Layers (Fluent options A–D)
+   ============================================================================= */
+function computeInf(){
+  const s=state.inf; let H1=s.h1,G=s.g,N=Math.max(1,Math.round(s.N)),note="";
+  if(s.optn==="B"){ H1=firstFromTotal(s.T,s.g,N); note="First layer back-solved from total thickness."; }
+  if(s.optn==="C"){ const hN=s.TR*s.adj; G=growthFromEnds(s.h1,hN,N); H1=s.h1;
+    note=`Smooth-transition estimate: last layer set to TR·(adjacent) = ${L(hN)}; growth back-solved. Fluent recomputes growth per-node from the local tet size — treat as a global approximation.`; }
+  if(s.optn==="D"){ H1=s.surf/s.AR; note="First layer from aspect ratio: h₁ = surface size / AR."; }
+  const rows=buildStack(H1,G,N);
+  return {H1,G,N,rows,total:totalThk(H1,G,N),final:finalThk(H1,G,N),note};
+}
+const TAB_inf={
+  remountOnChange:false,
+  layout(){
+    const s=state.inf;
+    const opts=[["A","A · First Layer Thickness"],["B","B · Total Thickness"],["C","C · Smooth Transition"],["D","D · First Aspect Ratio"]];
+    let inFields=[];
+    if(s.optn==="A") inFields=[{scope:"inf",field:"h1",label:"First layer thickness",unit:"m"},{scope:"inf",field:"g",label:"Growth rate g",step:"0.05"},{scope:"inf",field:"N",label:"Number of layers N",step:"1"}];
+    if(s.optn==="B") inFields=[{scope:"inf",field:"T",label:"Total thickness",unit:"m"},{scope:"inf",field:"N",label:"Number of layers N",step:"1"},{scope:"inf",field:"g",label:"Growth rate g",step:"0.05"}];
+    if(s.optn==="C") inFields=[{scope:"inf",field:"TR",label:"Transition ratio TR",step:"0.01",hint:"Fluent default 0.272"},{scope:"inf",field:"adj",label:"Adjacent mesh size",unit:"m"},{scope:"inf",field:"N",label:"Number of layers N",step:"1"},{scope:"inf",field:"h1",label:"First layer (seed)",unit:"m",hint:"growth back-solved"}];
+    if(s.optn==="D") inFields=[{scope:"inf",field:"surf",label:"Surface mesh size",unit:"m"},{scope:"inf",field:"AR",label:"Desired aspect ratio",hint:"base length / height"},{scope:"inf",field:"g",label:"Growth rate g",step:"0.05"},{scope:"inf",field:"N",label:"Number of layers N",step:"1"}];
+    const inputs=card("Inputs","settings", fieldsGrid(inFields));
+    const optrow=`<div class="optrow" style="margin:16px 0">${opts.map(o=>`<button class="optbtn${s.optn===o[0]?" on":""}" data-opt="${o[0]}">${o[1]}</button>`).join("")}</div>`;
+    return header("Inflation Options — ANSYS methods",
+      "The four ANSYS Meshing / Fluent Inflation Option methods — First Layer Thickness, Total Thickness, Smooth Transition and First Aspect Ratio. The stack grows geometrically: hᵢ = h₁·gⁱ⁻¹.")
+      + optrow
+      + `<div class="grid gridAuto">${inputs}<div id="out-primary"></div></div>`
+      + `<div id="out-rest" style="margin-top:16px"></div>`;
+  },
+  update(){
+    const {H1,G,N,rows,total,final,note}=computeInf();
+    document.getElementById("out-primary").innerHTML=card("Result","layers",
+      `<div class="grid g2">
+        ${readout("First layer h₁",fmtLen(H1).v,fmtLen(H1).u,"ok")}
+        ${readout("Final layer hN",fmtLen(final).v,fmtLen(final).u)}
+        ${readout("Total thickness T",fmtLen(total).v,fmtLen(total).u,"ok")}
+        ${readout("Effective growth g",sci(G),"","","hᵢ = h₁·gⁱ⁻¹")}
+      </div>${note?`<div class="note">${ic("info",13)}${note}</div>`:""}`,
+      `<button class="btn" data-csv="inf">${ic("download",12)} CSV</button>`);
+    const charts=card("Layer stack","layers",`<div class="grid" style="grid-template-columns:minmax(150px,210px) 1fr">${stackVisual(rows)}<div>${stackCharts(rows)}</div></div>`);
+    const fm=card("Formulas","sigma",
+      formula("hᵢ = h₁ · g⁽ⁱ⁻¹⁾")+formula("T = h₁ · (gᴺ − 1)/(g − 1)   (g ≠ 1)")+formula("hN = h₁ · g⁽ᴺ⁻¹⁾")+
+      (state.inf.optn==="B"?formula("h₁ = T · (g − 1)/(gᴺ − 1)"):"")+
+      (state.inf.optn==="C"?formula("hN ≈ TR · (adjacent size)  →  g = (hN/h₁)^(1/(N−1))"):"")+
+      (state.inf.optn==="D"?formula("h₁ = (surface size) / AR"):""));
+    const v=validateStack({r:G,N,yplus:state.ilc.yplus,T:total,delta:ilcDelta(),model:state.rec.model});
+    const val=card("Engineering validation","alert",v.map(w=>warnRow(w.level,w.msg)).join(""));
+    document.getElementById("out-rest").innerHTML=`<div class="grid">${charts}${fm}${val}</div>`;
+  }
+};
+
+/* =============================================================================
+   TAB 3 — Reverse from first  /  TAB 4 — Reverse from total
+   ============================================================================= */
+const TAB_rf={
+  remountOnChange:false,
+  layout(){
+    const inputs=card("Inputs","settings",fieldsGrid([
+      {scope:"rf",field:"h1",label:"First layer height h₁",unit:"m"},
+      {scope:"rf",field:"g",label:"Growth rate g",step:"0.05"},
+      {scope:"rf",field:"N",label:"Number of layers N",step:"1"},
+    ]));
+    return header("Reverse Calculator — from first layer","Given the first layer height, growth rate and layer count, expand the full geometric stack.")
+      +`<div class="grid gridAuto" style="margin-top:16px">${inputs}<div id="out-primary"></div></div><div id="out-rest" style="margin-top:16px"></div>`;
+  },
+  update(){
+    const s=state.rf,N=Math.max(1,Math.round(s.N)),rows=buildStack(s.h1,s.g,N),T=totalThk(s.h1,s.g,N),fin=finalThk(s.h1,s.g,N);
+    document.getElementById("out-primary").innerHTML=card("Result","refresh",
+      `<div class="grid g2">${readout("Final layer hN",fmtLen(fin).v,fmtLen(fin).u,"ok")}${readout("Total thickness T",fmtLen(T).v,fmtLen(T).u,"ok")}</div>`,
+      `<button class="btn" data-csv="rf">${ic("download",12)} CSV</button>`);
+    document.getElementById("out-rest").innerHTML=`<div class="grid">${card("Layer stack","layers",`<div class="grid" style="grid-template-columns:minmax(150px,210px) 1fr">${stackVisual(rows)}<div>${stackCharts(rows)}</div></div>`)}${layerTable(rows)}</div>`;
+  }
+};
+const TAB_rt={
+  remountOnChange:false,
+  layout(){
+    const inputs=card("Inputs","settings",fieldsGrid([
+      {scope:"rt",field:"T",label:"Total thickness T",unit:"m"},
+      {scope:"rt",field:"g",label:"Growth rate g",step:"0.05"},
+      {scope:"rt",field:"N",label:"Number of layers N",step:"1"},
+    ]));
+    return header("Reverse Calculator — from total thickness","Back-solve the first layer height that produces a target total inflation thickness.")
+      +`<div class="grid gridAuto" style="margin-top:16px">${inputs}<div id="out-primary"></div></div><div id="out-rest" style="margin-top:16px"></div>`;
+  },
+  update(){
+    const s=state.rt,N=Math.max(1,Math.round(s.N)),h1=firstFromTotal(s.T,s.g,N),rows=buildStack(h1,s.g,N),fin=finalThk(h1,s.g,N);
+    document.getElementById("out-primary").innerHTML=card("Result","refresh",
+      `<div class="grid g2">${readout("First layer h₁",fmtLen(h1).v,fmtLen(h1).u,"ok","h₁ = T·(g−1)/(gᴺ−1)")}${readout("Final layer hN",fmtLen(fin).v,fmtLen(fin).u,"ok")}</div>`);
+    document.getElementById("out-rest").innerHTML=`<div class="grid">${card("Layer stack","layers",`<div class="grid" style="grid-template-columns:minmax(150px,210px) 1fr">${stackVisual(rows)}<div>${stackCharts(rows)}</div></div>`)}${layerTable(rows)}</div>`;
+  }
+};
+
+/* =============================================================================
+   TAB 5 — Boundary layer + coverage
+   ============================================================================= */
+const TAB_bl={
+  remountOnChange:false,
+  layout(){
+    const s=state.ilc;
+    const inputs=card("Position","settings",
+      fieldsGrid([{scope:"bl",field:"x",label:"Distance from leading edge x",qty:"len",hint:"set equal to L for the coverage check"}])
+      +`<div class="note" style="margin-top:12px">${ic("info",13)}Flow conditions are shared with the Inflation Layer Calculator: ρ = ${sci(fromSI(s.rho,'dens',state.system))} ${SYS[state.system].dens.u}, μ = ${sci(fromSI(s.mu,'visc',state.system))} ${SYS[state.system].visc.u}, U = ${sci(fromSI(s.U,'vel',state.system))} ${SYS[state.system].vel.u}. Edit them on that tab.</div>
+        <button class="btn" data-syncx="1" style="margin-top:10px">Set x = L (${L(s.Lc)})</button>`);
+    return header("Boundary Layer Thickness Estimator","Estimate δ₉₉ and compare it against the inflation stack from the Inflation Layer Calculator tab. Same flow, same correlations as Tab 1 — only the streamwise position is set here.")
+      +`<div class="grid gridAuto" style="margin-top:16px">${inputs}<div id="out-primary"></div></div><div id="out-rest" style="margin-top:16px"></div>`;
+  },
+  update(){
+    const s=state.ilc;
+    const r=blThk({rho:s.rho,mu:s.mu,U:s.U,x:state.bl.x});
+    const atL = Math.abs(state.bl.x - s.Lc) < 1e-12;
+    document.getElementById("out-primary").innerHTML=card("Boundary layer δ₉₉","activity",
+      `<div class="grid g2">
+        ${readout("Reynolds (Reₓ)",sci(r.Re))}
+        ${readout("δ₉₉ laminar",fmtLen(r.dLam).v,fmtLen(r.dLam).u,"","4.91x/√Reₓ")}
+        ${readout("δ₉₉ turbulent",fmtLen(r.dTurb).v,fmtLen(r.dTurb).u,"","0.38x/Reₓ¹ᐟ⁵")}
+        ${readout("δ₉₉ (selected)",fmtLen(r.delta).v,fmtLen(r.delta).u,"ok",r.turbulent?"Reₓ > 5·10⁵ → turbulent":"Reₓ < 5·10⁵ → laminar")}
+      </div>`, chip(r.turbulent?"turbulent":"laminar", r.turbulent?"var(--warn)":"var(--ok)"));
+    const T=computeILC().yT;
+    const cov=r.delta>0?(T/r.delta)*100:0, bands=[40,70,95,100];
+    const covCard=card("Inflation coverage of the boundary layer","gauge",
+      `<div class="grid g2" style="margin-bottom:12px">${readout("Inflation total T (Tab 1)",fmtLen(T).v,fmtLen(T).u)}${readout("Coverage T/δ₉₉",cov.toFixed(0),"%",cov>=100?"ok":cov>=70?"warn":"err")}</div>
+       <div class="covbar"><div class="fill" style="width:${Math.min(cov,130)/1.3}%"></div>${bands.map(b=>`<div class="covtick" style="left:${b/1.3}%"><span>${b}%</span></div>`).join("")}</div>
+       <div class="grid gridAuto" style="margin-top:18px">${bands.map(b=>{const ok=cov>=b;return `<div class="readout" style="display:flex;align-items:center;justify-content:space-between;border-color:${ok?"var(--ok)":"var(--border)"}"><span style="font-size:12px;color:var(--sub)">${b}% of δ</span>${ok?`<span style="color:var(--ok)">${ic("check",14)}</span>`:`<span style="font-size:10px;color:var(--faint);font-family:var(--mono)">not yet</span>`}</div>`;}).join("")}</div>
+       ${atL?"":`<div class="note">${ic("alert",13)}x ≠ L, so this δ is at a different station than the one used to size the stack on Tab 1. For a like-for-like coverage check, set x = L.</div>`}
+       <div style="margin-top:16px">${svgBLProfile(r.delta,T,r.turbulent)}</div>`);
+    const corr=card("Correlations used","sigma",
+      formula("Laminar (Blasius):  δ₉₉ = 4.91·x / √Reₓ        (Reₓ < 5·10⁵)")+
+      formula("Turbulent:  δ₉₉ = 0.38·x / Reₓ^(1/5)        (Reₓ > 5·10⁵)")+
+      `<div class="note">These are the same correlations the Inflation Layer Calculator uses to size the growth ratio, so the two tabs always agree when x = L. For internal/pipe flow the boundary layer fills the radius once fully developed; use the pipe radius as δ and a hydrodynamic entry length of ≈ 0.05·Re·D (laminar) or ≈ 10·D (turbulent).</div>`);
+    document.getElementById("out-rest").innerHTML=`<div class="grid">${covCard}${corr}</div>`;
+  }
+};
+
+/* =============================================================================
+   TAB 6 — Recommendations  (full re-render on change)
+   ============================================================================= */
+const TAB_rec={
+  remountOnChange:true,
+  layout(){
+    const m=TURB_MODELS[state.rec.model], f=FLOW_PRESETS[state.rec.flow];
+    const yl=r=> r[0]===r[1]?`≈ ${r[0]}`:`${r[0]}–${r[1]}`;
+    const tone=m.treat==="Wall Functions"?"warn":"ok";
+    const modelCard=card("Turbulence model","brain",
+      field({scope:"rec",field:"model",label:"Model",options:Object.entries(TURB_MODELS).map(([v,mm])=>({v,l:mm.name}))})
+      +`<div class="grid g2" style="margin-top:12px">
+         ${readout("Target y⁺",yl(m.yIdeal),"","ok")}
+         ${readout("Valid y⁺ range",`${m.yRange[0]}–${m.yRange[1]}`)}
+         ${readout("Wall treatment",m.treat,"",tone)}
+         ${readout("Layers / growth",`${m.layers[0]}–${m.layers[1]} / ${m.growth[0]}–${m.growth[1]}`)}
+       </div><div class="note" style="background:var(--cardAlt);border:1px solid var(--borderSoft);border-radius:7px;padding:12px">${ic("info",13)}${m.why}</div>`);
+    const flowCard=card("Flow physics","wind",
+      field({scope:"rec",field:"flow",label:"Flow type",options:Object.entries(FLOW_PRESETS).map(([v,ff])=>({v,l:ff.name}))})
+      +`<div class="grid g2" style="margin-top:12px">
+         ${readout("Recommended y⁺",`≈ ${f.yplus}`,"","ok")}
+         ${readout("Recommended model",TURB_MODELS[f.model].name)}
+         ${readout("Layers",`${f.layers[0]}–${f.layers[1]}`)}
+         ${readout("Growth",`≈ ${f.growth}`)}
+       </div><div class="note" style="background:var(--cardAlt);border:1px solid var(--borderSoft);border-radius:7px;padding:12px">${ic("info",13)}${f.note}</div>`);
+    const tbl=card("Reference — y⁺ targets by model","gauge",
+      `<div style="overflow:auto"><table>
+        <thead><tr><th class="l">Model</th><th class="l">Target y⁺</th><th class="l">Treatment</th><th class="l">Layers</th><th class="l">Growth</th></tr></thead>
+        <tbody>${Object.entries(TURB_MODELS).map(([k,mm])=>`<tr style="background:${k===state.rec.model?"var(--cardAlt)":"transparent"}">
+          <td class="l" style="font-family:var(--sans);color:var(--text)">${mm.name}</td>
+          <td class="l" style="color:var(--accent)">${yl(mm.yIdeal)}</td>
+          <td class="l" style="font-family:var(--sans);color:var(--sub);font-size:12px">${mm.treat}</td>
+          <td class="l" style="color:var(--sub)">${mm.layers[0]}–${mm.layers[1]}</td>
+          <td class="l" style="color:var(--sub)">${mm.growth[0]}–${mm.growth[1]}</td></tr>`).join("")}</tbody>
+      </table></div>`);
+    return header("Recommendation Engine","Pick a turbulence model and a flow type — get target y⁺, layer count, growth rate, and the physics behind each choice.")
+      +`<div class="grid gridAuto" style="margin-top:16px">${modelCard}${flowCard}</div><div style="margin-top:16px">${tbl}</div>`;
+  }
+};
+
+/* =============================================================================
+   TAB 7 — Learn
+   ============================================================================= */
+const LEARN=[
+  ["What is y⁺?", "y⁺ is the dimensionless wall distance, y⁺ = ρ·u\u209C·y/μ, where u\u209C = √(τw/ρ) is the friction velocity. It tells you which part of the near-wall structure your first cell sits in: the viscous sublayer (y⁺ < 5), the buffer layer (5–30), or the log-law region (30–300+). Your turbulence model assumes one of these — putting the first cell in the wrong band is the most common boundary-layer meshing mistake."],
+  ["Why inflation layers matter", "Velocity changes from zero at the wall to free-stream over the boundary layer. Skin friction, separation, and heat transfer all live in that thin region. Isotropic tets resolve it poorly, so we extrude thin, high-aspect-ratio prism (inflation) layers normal to the wall to capture the steep gradient efficiently."],
+  ["Wall functions vs low-Re (resolved) treatment", "Wall functions bridge the unresolved sublayer with the log-law, so the first cell must land at y⁺ ≈ 30–300 — cheaper, but blind to the sublayer (poor for separation and heat transfer). Low-Re / resolved treatment integrates to the wall and needs y⁺ ≈ 1 with 15–30 layers. The buffer layer (5 < y⁺ < 30) suits neither; avoid it."],
+  ["Boundary-layer theory", "For a flat plate the laminar thickness follows Blasius, δ₉₉ = 4.91x/√Reₓ, and the turbulent thickness δ₉₉ = 0.38x/Reₓ¹ᐟ⁵, with transition near Reₓ ≈ 5·10⁵. A good inflation stack reaches at least 100% of δ so the entire profile is prism-meshed."],
+  ["Growth ratio", "The growth ratio r sets how fast successive layers thicken: hᵢ = h₁·rⁱ⁻¹. Keep r ≤ 1.2 (≤ 1.3 absolute ceiling). Larger jumps create abrupt volume changes that degrade gradient accuracy — important for LES where sub-grid viscosity scales with cell volume."],
+  ["Aspect ratio", "Aspect ratio is the in-plane cell size divided by its wall-normal height. High AR (100s–1000s) at the wall is normal because the gradient is one-dimensional there. It only becomes a quality problem where the flow is multi-dimensional — near stagnation points, corners, and separation."],
+  ["Best practices", "Resolve to y⁺ ≈ 1 unless you have a reason to use wall functions. Use 15–30 layers with growth ≤ 1.2 and make the inflation total ≥ δ₉₉. Match the wall treatment to the turbulence model. Always check the real y⁺ from a first solution and re-mesh — a-priori estimates assume a flat plate."],
+];
+const TAB_learn={
+  remountOnChange:false,
+  layout(){
+    return header("Boundary-layer meshing — the theory","The reasoning behind every number this tool produces.")
+      +`<div class="grid" style="margin-top:16px">`+LEARN.map((c,i)=>`<div class="collapsible${i===0?" open":""}">
+        <button class="collapsible-h">${c[0]}<span class="chev">${ic("chevron",16)}</span></button>
+        <div class="body">${c[1]}</div></div>`).join("")+`</div>`;
+  }
+};
+
+/* =============================================================================
+   NAV + framework
+   ============================================================================= */
+const TABS={ilc:TAB_ilc,inf:TAB_inf,"reverse-first":TAB_rf,"reverse-total":TAB_rt,bl:TAB_bl,recommend:TAB_rec,learn:TAB_learn};
+const NAV=[
+  {id:"ilc",name:"Inflation Layer Calculator",icon:"layers",sub:"first cell · growth · final"},
+  {id:"inf",name:"Inflation Options",icon:"layers",sub:"ANSYS methods · A–D"},
+  {id:"reverse-first",name:"Reverse · from first",icon:"refresh",sub:"h₁,g,N → T"},
+  {id:"reverse-total",name:"Reverse · from total",icon:"refresh",sub:"T,g,N → h₁"},
+  {id:"bl",name:"Boundary Layer δ",icon:"activity",sub:"coverage"},
+  {id:"recommend",name:"Recommendations",icon:"brain",sub:"model & physics"},
+  {id:"learn",name:"Learn",icon:"book",sub:"theory"},
+];
+
+function applyField(node,raw){
+  const {scope,field:f,qty,str}=node.dataset;
+  let v;
+  if(str){ v=raw; }
+  else { v = raw==="" ? "" : parseFloat(raw); if(qty&&typeof v==="number"&&isFinite(v)) v=toSI(v,qty,state.system); }
+  state[scope][f]=v;
+}
+function mount(id){
+  state.nav=id;
+  const tab=TABS[id]; const main=document.getElementById("main");
+  main.innerHTML=tab.layout();
+  if(tab.update) tab.update();
+  // wire collapsibles
+  main.querySelectorAll(".collapsible-h").forEach(b=>b.addEventListener("click",()=>b.parentElement.classList.toggle("open")));
+  // sidebar active
+  document.querySelectorAll(".navbtn").forEach(n=>n.classList.toggle("on",n.dataset.id===id));
+  document.getElementById("mobilesel").value=id;
+}
+
+/* delegated input/change handling (preserves focus: inputs persist, only #out-* update) */
+function wireMain(){
+  const main=document.getElementById("main");
+  main.addEventListener("input",e=>{
+    if(e.target.tagName==="SELECT") return;
+    const f=e.target.closest("[data-field]"); if(!f) return;
+    applyField(f,e.target.value);
+    const tab=TABS[state.nav]; if(tab.update) tab.update();
+  });
+  main.addEventListener("change",e=>{
+    const f=e.target.closest("[data-field]"); if(!f) return;
+    applyField(f,e.target.value);
+    const tab=TABS[state.nav];
+    if(tab.remountOnChange) mount(state.nav);
+    else if(tab.update) tab.update();
+  });
+  // Fluent option buttons + CSV buttons
+  main.addEventListener("click",e=>{
+    const ob=e.target.closest("[data-opt]");
+    if(ob){ state.inf.optn=ob.dataset.opt; mount("inf"); return; }
+    const cb=e.target.closest("[data-csv]");
+    if(cb){ exportCSV(cb.dataset.csv); return; }
+    const sx=e.target.closest("[data-syncx]");
+    if(sx){ state.bl.x=state.ilc.Lc; mount("bl"); }
+  });
+}
+
+/* ---------- export ---------- */
+function stackCSV(rows){
+  return "layer,thickness_m,thickness_mm,cumulative_m,growth_ratio\n"+
+    rows.map(r=>`${r.i},${r.thickness.toExponential(6)},${(r.thickness*1e3).toFixed(6)},${r.cumulative.toExponential(6)},${r.ratio.toFixed(4)}`).join("\n");
+}
+function download(name,content,type){
+  try{ const b=new Blob([content],{type}); const u=URL.createObjectURL(b); const a=document.createElement("a");
+    a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),1000);
+  }catch(err){}
+}
+function exportCSV(which){
+  let rows;
+  if(which==="inf") rows=computeInf().rows;
+  else if(which==="rf"){ const s=state.rf; rows=buildStack(s.h1,s.g,Math.round(s.N)); }
+  else if(which==="ilc") rows=computeILC().rows;
+  else return;
+  download(`inflation-${which}.csv`, stackCSV(rows), "text/csv");
+}
+function copyJSON(){
+  const payload={system:state.system,
+    inflationLayerCalculator:{inputs:state.ilc,result:computeILC()},
+    boundaryLayer:blThk({rho:state.ilc.rho,mu:state.ilc.mu,U:state.ilc.U,x:state.bl.x})};
+  const txt=JSON.stringify(payload,(k,v)=>typeof v==="number"&&!isFinite(v)?null:v,2);
+  const btn=document.getElementById("copyBtn");
+  const done=()=>{ btn.textContent="copied ✓"; setTimeout(()=>btn.textContent="copy JSON",1400); };
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done,done); }
+  else { const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy");}catch(e){} ta.remove(); done(); }
+}
+
+/* ---------- chrome (top bar + sidebar) ---------- */
+function renderChrome(){
+  // unit segment
+  document.getElementById("unitseg").innerHTML=Object.keys(SYS).map(s=>`<button data-sys="${s}" class="${state.system===s?"on":""}">${SYS[s].label}</button>`).join("");
+  document.querySelectorAll("[data-sys]").forEach(b=>b.addEventListener("click",()=>{
+    state.system=b.dataset.sys; renderChrome(); mount(state.nav);
+  }));
+  // theme button
+  const tb=document.getElementById("themeBtn");
+  tb.innerHTML=ic(state.theme==="dark"?"sun":"moon",15);
+  // sidebar
+  document.getElementById("sidebar").innerHTML=`<div class="side-h">Tools</div>`+
+    NAV.map(n=>`<button class="navbtn${state.nav===n.id?" on":""}" data-id="${n.id}">
+      <span class="ni">${ic(n.icon,16)}</span><span><span class="nt">${n.name}</span><br><span class="ns">${n.sub}</span></span></button>`).join("")+
+    `<div class="side-foot">All math runs in your browser. Estimates use standard correlations — always verify against your solver.</div>`;
+  document.querySelectorAll(".navbtn").forEach(b=>b.addEventListener("click",()=>mount(b.dataset.id)));
+  // mobile select
+  document.getElementById("mobilesel").innerHTML=NAV.map(n=>`<option value="${n.id}">${n.name}</option>`).join("");
+}
+
+/* ---------- boot ---------- */
+document.documentElement.setAttribute("data-theme",state.theme);
+renderChrome();
+wireMain();
+mount(state.nav);
+document.getElementById("themeBtn").addEventListener("click",()=>{
+  state.theme=state.theme==="dark"?"light":"dark";
+  document.documentElement.setAttribute("data-theme",state.theme);
+  document.getElementById("themeBtn").innerHTML=ic(state.theme==="dark"?"sun":"moon",15);
+});
+document.getElementById("printBtn").addEventListener("click",()=>window.print());
+document.getElementById("copyBtn").addEventListener("click",copyJSON);
+document.getElementById("mobilesel").addEventListener("change",e=>mount(e.target.value));
+</script>
